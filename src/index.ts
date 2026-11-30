@@ -24,15 +24,19 @@ export function initializePlugin(manifest?: { id?: string; name?: string; versio
   cs.registerToolbarButton?.({
     id: `${manifest?.id || PLUGIN_ID}-action`,
     pluginId: manifest?.id || PLUGIN_ID,
-    label: 'Systemd Службы',
+    label: 'Systemd:',
     title: 'Systemd Studio — Панель служб, конструктор Unit и journalctl',
     icon: 'cpu',
     options: [
-      { id: 'panel', label: 'Открыть панель служб Systemd', isDefault: true, onClick: () => openSystemdMatrixModal() },
-      { id: 'verify', label: 'Проверить Unit (systemd-analyze)', onClick: () => runSystemdVerify(true) },
-      { id: 'generator', label: 'Создать Unit (.service / .timer)', onClick: () => openBasicUnitGeneratorModal() }
+      { id: 'panel', label: 'Панель служб', isDefault: true, onClick: () => openSystemdMatrixModal() },
+      { id: 'verify', label: 'Проверить Unit (analyze)', onClick: () => runSystemdVerify(true) },
+      { id: 'generator', label: 'Создать Unit', onClick: () => openBasicUnitGeneratorModal() }
     ],
-    onClick: () => openSystemdMatrixModal()
+    onClick: (optionId?: string) => {
+      if (optionId === 'verify') return runSystemdVerify(true);
+      if (optionId === 'generator') return openBasicUnitGeneratorModal();
+      return openSystemdMatrixModal();
+    }
   });
 
   // 3. Context Menu with auto-detected associated unit

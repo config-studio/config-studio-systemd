@@ -30,5 +30,8 @@ describe('Custom Plugin Test Suite', () => {
     assert.ok(registeredBtn);
     assert.strictEqual(registeredBtn.id, 'mock-plugin-action');
     assert.strictEqual(registeredBtn.pluginId, 'mock-plugin');
+    assert.strictEqual(registeredBtn.label, 'Systemd:');
+    assert.ok(Array.isArray(registeredBtn.options) && registeredBtn.options.length === 3);
+    assert.strictEqual(typeof registeredBtn.onClick, 'function');
   });
 });

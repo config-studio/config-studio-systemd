@@ -1,7 +1,7 @@
 {
   "id": "systemd",
   "name": "Systemd Studio",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Управление демонами Linux: панель служб в стиле Traefik (запуск, стоп, рестарт, автозапуск), базовый конструктор .service/.timer, валидация systemd-analyze и логи journalctl в Bottom Dock",
   "author": "Config Studio Team",
   "homepage": "https://github.com/config-studio/config-studio-systemd",

@@ -86,49 +86,49 @@ export function openBasicUnitGeneratorModal(): void {
 
   const overlay = document.createElement('div');
   overlay.id = 'cs-sysd-gen-modal';
-  overlay.className = 'fixed inset-0 z-[9999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4';
+  overlay.className = 'cs-sysd-overlay';
 
   const card = document.createElement('div');
-  card.className = 'cs-sysd-card max-w-md w-full rounded-2xl shadow-2xl overflow-hidden text-xs';
+  card.className = 'cs-sysd-card cs-sysd-card-md text-xs';
   card.innerHTML = `
-    <div class="px-5 py-3.5 border-b border-base-border flex items-center justify-between bg-base-surface/90">
+    <div class="cs-sysd-header px-5 py-3.5 flex items-center justify-between">
       <div>
-        <h3 class="text-sm font-bold text-base-primary">Базовый конструктор Unit-файла</h3>
-        <p class="text-[11px] text-base-muted">Создание .service или .timer в текущем проекте</p>
+        <h3 class="text-sm font-bold cs-sysd-primary">Базовый конструктор Unit-файла</h3>
+        <p class="text-[11px] cs-sysd-muted">Создание .service или .timer в текущем проекте</p>
       </div>
-      <button id="sd-gen-close" class="p-1.5 rounded-lg text-base-muted hover:text-base-primary cursor-pointer">✕</button>
+      <button id="sd-gen-close" class="p-1.5 rounded-lg cs-sysd-muted hover:text-white cursor-pointer">✕</button>
     </div>
-    <div class="p-5 space-y-3">
+    <div class="cs-sysd-scroll p-5 space-y-3">
       <div class="grid grid-cols-2 gap-2">
         <div>
-          <label class="block text-[11px] text-base-muted mb-1">Имя службы</label>
-          <input id="sd-gen-name" type="text" value="my-app" class="w-full px-3 py-1.5 rounded-lg bg-base-default border border-base-border text-base-primary outline-none" />
+          <label class="block text-[11px] cs-sysd-muted mb-1">Имя службы</label>
+          <input id="sd-gen-name" type="text" value="my-app" class="w-full px-3 py-1.5 rounded-lg cs-sysd-input outline-none" />
         </div>
         <div>
-          <label class="block text-[11px] text-base-muted mb-1">Тип Unit</label>
-          <select id="sd-gen-type" class="w-full px-3 py-1.5 rounded-lg bg-base-default border border-base-border text-base-primary outline-none">
+          <label class="block text-[11px] cs-sysd-muted mb-1">Тип Unit</label>
+          <select id="sd-gen-type" class="w-full px-3 py-1.5 rounded-lg cs-sysd-input outline-none">
             <option value="service">.service</option>
             <option value="timer">.timer</option>
           </select>
         </div>
       </div>
       <div>
-        <label class="block text-[11px] text-base-muted mb-1">Description</label>
-        <input id="sd-gen-desc" type="text" placeholder="My Application Service" class="w-full px-3 py-1.5 rounded-lg bg-base-default border border-base-border text-base-primary outline-none" />
+        <label class="block text-[11px] cs-sysd-muted mb-1">Description</label>
+        <input id="sd-gen-desc" type="text" placeholder="My Application Service" class="w-full px-3 py-1.5 rounded-lg cs-sysd-input outline-none" />
       </div>
       <div id="sd-gen-svc-fields" class="space-y-2.5">
         <div>
-          <label class="block text-[11px] text-base-muted mb-1">ExecStart</label>
-          <input id="sd-gen-exec" type="text" placeholder="/usr/local/bin/my-app --port 8080" class="w-full px-3 py-1.5 rounded-lg bg-base-default border border-base-border text-base-primary outline-none font-mono" />
+          <label class="block text-[11px] cs-sysd-muted mb-1">ExecStart</label>
+          <input id="sd-gen-exec" type="text" placeholder="/usr/local/bin/my-app --port 8080" class="w-full px-3 py-1.5 rounded-lg cs-sysd-input outline-none font-mono" />
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
-            <label class="block text-[11px] text-base-muted mb-1">User (опционально)</label>
-            <input id="sd-gen-user" type="text" placeholder="www-data" class="w-full px-3 py-1.5 rounded-lg bg-base-default border border-base-border text-base-primary outline-none" />
+            <label class="block text-[11px] cs-sysd-muted mb-1">User (опционально)</label>
+            <input id="sd-gen-user" type="text" placeholder="www-data" class="w-full px-3 py-1.5 rounded-lg cs-sysd-input outline-none" />
           </div>
           <div>
-            <label class="block text-[11px] text-base-muted mb-1">Restart</label>
-            <select id="sd-gen-restart" class="w-full px-3 py-1.5 rounded-lg bg-base-default border border-base-border text-base-primary outline-none">
+            <label class="block text-[11px] cs-sysd-muted mb-1">Restart</label>
+            <select id="sd-gen-restart" class="w-full px-3 py-1.5 rounded-lg cs-sysd-input outline-none">
               <option value="always">always</option>
               <option value="on-failure">on-failure</option>
               <option value="no">no</option>
@@ -137,11 +137,11 @@ export function openBasicUnitGeneratorModal(): void {
         </div>
       </div>
       <div id="sd-gen-timer-fields" class="hidden">
-        <label class="block text-[11px] text-base-muted mb-1">OnCalendar</label>
-        <input id="sd-gen-cal" type="text" value="*-*-* 03:00:00" class="w-full px-3 py-1.5 rounded-lg bg-base-default border border-base-border text-base-primary outline-none font-mono" />
+        <label class="block text-[11px] cs-sysd-muted mb-1">OnCalendar</label>
+        <input id="sd-gen-cal" type="text" value="*-*-* 03:00:00" class="w-full px-3 py-1.5 rounded-lg cs-sysd-input outline-none font-mono" />
       </div>
       <div class="flex justify-end gap-2 pt-2">
-        <button id="sd-gen-cancel" class="px-3 py-1.5 rounded-lg bg-base-surface border border-base-border cursor-pointer">Отмена</button>
+        <button id="sd-gen-cancel" class="px-3 py-1.5 rounded-lg cs-sysd-btn cursor-pointer">Отмена</button>
         <button id="sd-gen-create" class="px-4 py-1.5 rounded-lg bg-accent text-slate-950 font-bold cursor-pointer">Создать файл</button>
       </div>
     </div>
@@ -199,15 +199,23 @@ export async function openSystemdMatrixModal(): Promise<void> {
   let statusFilter: 'all' | 'active' | 'failed' = 'all';
   let loading = true;
   let errorMsg = '';
+  let isMaximized = false;
 
   const overlay = document.createElement('div');
   overlay.id = 'cs-sysd-matrix-modal';
-  overlay.className = 'fixed inset-0 z-[9999] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4';
+  overlay.className = 'cs-sysd-overlay';
 
   const card = document.createElement('div');
-  card.className = 'cs-sysd-card max-w-5xl w-full max-h-[88vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden text-xs';
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-modal', 'true');
+  card.className = 'cs-sysd-card cs-sysd-card-xxl text-xs';
   overlay.appendChild(card);
   document.body.appendChild(overlay);
+
+  const syncMaximize = () => {
+    overlay.classList.toggle('is-maximized', isMaximized);
+    card.classList.toggle('is-maximized', isMaximized);
+  };
 
   const close = () => {
     window.removeEventListener('keydown', onEsc);
@@ -251,6 +259,9 @@ export async function openSystemdMatrixModal(): Promise<void> {
   };
 
   const paint = () => {
+    const prevScroll = card.querySelector('.cs-sysd-scroll') as HTMLElement | null;
+    const savedScrollTop = prevScroll ? prevScroll.scrollTop : 0;
+
     const filtered = units.filter(u => {
       if (statusFilter === 'active' && u.active !== 'active') return false;
       if (statusFilter === 'failed' && u.active !== 'failed') return false;
@@ -261,76 +272,78 @@ export async function openSystemdMatrixModal(): Promise<void> {
     });
 
     card.innerHTML = `
-      <div class="px-5 py-3.5 border-b border-base-border flex items-center justify-between bg-base-surface/90 shrink-0">
-        <div>
-          <h2 class="text-sm font-bold text-base-primary">Матрица служб Systemd</h2>
-          <p class="text-[11px] text-base-muted">Управление сервисами и таймерами на Local / SSH / Agent ${associatedUnit ? `• Контекстный юнит: <span class="text-accent font-mono">${escapeHtml(associatedUnit)}</span>` : ''}</p>
+      <div class="cs-sysd-header px-5 py-3.5 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 class="text-sm font-bold cs-sysd-primary truncate">Матрица служб Systemd</h2>
+          <p class="text-[11px] cs-sysd-muted truncate">Управление сервисами и таймерами на Local / SSH / Agent ${associatedUnit ? `• Контекстный юнит: <span class="text-accent font-mono">${escapeHtml(associatedUnit)}</span>` : ''}</p>
         </div>
-        <div class="flex items-center gap-2">
-          <button id="sd-m-reload-daemon" class="px-2.5 py-1.5 rounded-lg bg-base-surface hover:bg-base-surface-hover border border-base-border cursor-pointer">⚡ daemon-reload</button>
-          <button id="sd-m-gen" class="px-2.5 py-1.5 rounded-lg bg-accent text-slate-950 font-bold cursor-pointer">+ Новый Unit</button>
-          <button id="sd-m-close" class="p-1.5 rounded-lg text-base-muted hover:text-base-primary cursor-pointer">✕</button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="sd-m-reload-daemon" class="px-2.5 py-1.5 rounded-lg cs-sysd-btn cursor-pointer whitespace-nowrap">⚡ daemon-reload</button>
+          <button id="sd-m-gen" class="px-2.5 py-1.5 rounded-lg bg-accent text-slate-950 font-bold cursor-pointer whitespace-nowrap">+ Новый Unit</button>
+          <button id="sd-m-maximize" class="p-1.5 rounded-lg cs-sysd-muted hover:text-white cursor-pointer" title="${isMaximized ? 'Восстановить размер' : 'На весь экран'}">${isMaximized ? '🗗' : '⛶'}</button>
+          <button id="sd-m-close" class="p-1.5 rounded-lg cs-sysd-muted hover:text-white cursor-pointer" title="Закрыть (Esc)">✕</button>
         </div>
       </div>
 
-      <div class="px-5 py-3 border-b border-base-border flex flex-wrap items-center gap-2 bg-base-default shrink-0">
-        <select id="sd-m-target" class="px-2.5 py-1.5 rounded-lg bg-base-surface border border-base-border text-base-primary">
+      <div class="cs-sysd-toolbar px-5 py-3 flex flex-wrap items-center gap-2">
+        <select id="sd-m-target" class="px-2.5 py-1.5 rounded-lg cs-sysd-input">
           ${targets.map((t, i) => `<option value="${i}" ${t === cachedTarget ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('')}
         </select>
-        <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-base-surface border border-base-border cursor-pointer">
+        <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg cs-sysd-btn cursor-pointer">
           <input id="sd-m-sudo" type="checkbox" ${useSudo ? 'checked' : ''} /> sudo
         </label>
         <input id="sd-m-search" type="text" value="${escapeHtml(searchQuery)}" placeholder="Поиск юнита (nginx, docker, glance...)"
-          class="flex-1 min-w-[160px] px-3 py-1.5 rounded-lg bg-base-surface border border-base-border text-base-primary outline-none" />
+          style="min-width: 160px;"
+          class="flex-1 px-3 py-1.5 rounded-lg cs-sysd-input outline-none" />
         <div class="flex items-center gap-1">
-          <button data-f="all" class="px-2.5 py-1.5 rounded-lg border border-base-border cursor-pointer ${statusFilter === 'all' ? 'bg-accent text-slate-950 font-bold' : 'bg-base-surface'}">Все (${units.length})</button>
-          <button data-f="active" class="px-2.5 py-1.5 rounded-lg border border-base-border cursor-pointer ${statusFilter === 'active' ? 'bg-emerald-500/20 text-emerald-300 font-bold' : 'bg-base-surface'}">Active</button>
-          <button data-f="failed" class="px-2.5 py-1.5 rounded-lg border border-base-border cursor-pointer ${statusFilter === 'failed' ? 'bg-red-500/20 text-red-300 font-bold' : 'bg-base-surface'}">Failed</button>
+          <button data-f="all" class="px-2.5 py-1.5 rounded-lg cursor-pointer ${statusFilter === 'all' ? 'bg-accent text-slate-950 font-bold' : 'cs-sysd-btn'}">Все (${units.length})</button>
+          <button data-f="active" class="px-2.5 py-1.5 rounded-lg cursor-pointer ${statusFilter === 'active' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold' : 'cs-sysd-btn'}">Active</button>
+          <button data-f="failed" class="px-2.5 py-1.5 rounded-lg cursor-pointer ${statusFilter === 'failed' ? 'bg-red-500/20 text-red-300 border border-red-500/30 font-bold' : 'cs-sysd-btn'}">Failed</button>
         </div>
-        <button id="sd-m-refresh" class="px-2.5 py-1.5 rounded-lg bg-base-surface hover:bg-base-surface-hover border border-base-border cursor-pointer">↻</button>
+        <button id="sd-m-refresh" class="px-2.5 py-1.5 rounded-lg cs-sysd-btn cursor-pointer" title="Обновить список">↻</button>
       </div>
 
-      <div class="flex-1 overflow-y-auto p-4">
-        ${loading ? `<div class="p-8 text-center text-base-muted">Загрузка списка юнитов...</div>`
+      <div class="cs-sysd-scroll custom-scrollbar p-4">
+        ${loading ? `<div class="p-8 text-center cs-sysd-muted">Загрузка списка юнитов...</div>`
         : errorMsg ? `<div class="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300">${escapeHtml(errorMsg)}</div>`
-        : filtered.length === 0 ? `<div class="p-8 text-center text-base-muted">Юниты не найдены</div>`
+        : filtered.length === 0 ? `<div class="p-8 text-center cs-sysd-muted">Юниты не найдены</div>`
         : `
-          <table class="w-full text-left border-collapse">
+          <table class="cs-sysd-table w-full text-left border-collapse">
             <thead>
-              <tr class="text-[10px] uppercase tracking-wider text-base-muted border-b border-base-border">
+              <tr class="text-[10px] uppercase tracking-wider border-b border-base-border">
                 <th class="py-2 px-3">Unit</th>
                 <th class="py-2 px-3">Статус</th>
                 <th class="py-2 px-3">Автозапуск</th>
                 <th class="py-2 px-3 text-right">Действия</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-base-border/60">
+            <tbody class="divide-y divide-base-border/50">
               ${filtered.slice(0, 120).map(u => {
                 const isRunning = u.active === 'active';
                 const isEnabled = u.unitFileState === 'enabled';
                 const badgeCls = isRunning ? 'cs-sysd-badge-active' : u.active === 'failed' ? 'cs-sysd-badge-failed' : 'cs-sysd-badge-inactive';
                 const highlight = associatedUnit === u.unit ? 'bg-accent/5' : '';
                 return `
-                  <tr class="hover:bg-base-surface-hover/50 ${highlight}">
+                  <tr class="hover:bg-base-surface-hover/80 ${highlight}">
                     <td class="py-2.5 px-3">
-                      <div class="font-mono font-semibold text-base-primary">${escapeHtml(u.unit)}</div>
-                      <div class="text-[11px] text-base-muted truncate max-w-xs">${escapeHtml(u.description)}</div>
+                      <div class="font-mono font-semibold cs-sysd-primary">${escapeHtml(u.unit)}</div>
+                      <div class="text-[11px] cs-sysd-muted truncate max-w-xs">${escapeHtml(u.description)}</div>
                     </td>
-                    <td class="py-2.5 px-3">
+                    <td class="py-2.5 px-3 whitespace-nowrap">
                       <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeCls}">${escapeHtml(u.active)} (${escapeHtml(u.sub)})</span>
                     </td>
-                    <td class="py-2.5 px-3">
-                      <span class="text-[11px] font-mono ${isEnabled ? 'text-emerald-400' : 'text-base-muted'}">${escapeHtml(u.unitFileState || 'static')}</span>
+                    <td class="py-2.5 px-3 whitespace-nowrap">
+                      <span class="text-[11px] font-mono ${isEnabled ? 'text-emerald-400' : 'cs-sysd-muted'}">${escapeHtml(u.unitFileState || 'static')}</span>
                     </td>
                     <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
-                      <button data-act="restart" data-u="${escapeHtml(u.unit)}" class="px-2 py-1 rounded bg-base-surface hover:bg-base-surface-hover border border-base-border cursor-pointer" title="Перезапустить">🔄 Рестарт</button>
+                      <button data-act="restart" data-u="${escapeHtml(u.unit)}" class="px-2 py-1 rounded cs-sysd-btn cursor-pointer" title="Перезапустить">🔄 Рестарт</button>
                       <button data-act="${isRunning ? 'stop' : 'start'}" data-u="${escapeHtml(u.unit)}" class="px-2 py-1 rounded ${isRunning ? 'bg-red-500/20 text-red-300 border-red-500/30' : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'} border cursor-pointer">
                         ${isRunning ? '⏹ Стоп' : '▶ Старт'}
                       </button>
-                      <button data-act="${isEnabled ? 'disable' : 'enable'}" data-u="${escapeHtml(u.unit)}" class="px-2 py-1 rounded bg-base-surface hover:bg-base-surface-hover border border-base-border cursor-pointer">
+                      <button data-act="${isEnabled ? 'disable' : 'enable'}" data-u="${escapeHtml(u.unit)}" class="px-2 py-1 rounded cs-sysd-btn cursor-pointer">
                         ${isEnabled ? 'Откл. авто' : 'Вкл. авто'}
                       </button>
-                      <button data-logs="${escapeHtml(u.unit)}" class="px-2 py-1 rounded bg-base-surface hover:bg-base-surface-hover border border-base-border cursor-pointer" title="Логи journalctl в Bottom Dock">📜</button>
+                      <button data-logs="${escapeHtml(u.unit)}" class="px-2 py-1 rounded cs-sysd-btn cursor-pointer" title="Логи journalctl в Bottom Dock">📜</button>
                     </td>
                   </tr>
                 `;
@@ -341,7 +354,17 @@ export async function openSystemdMatrixModal(): Promise<void> {
       </div>
     `;
 
+    const nextScroll = card.querySelector('.cs-sysd-scroll') as HTMLElement | null;
+    if (nextScroll && savedScrollTop > 0) {
+      nextScroll.scrollTop = savedScrollTop;
+    }
+
     card.querySelector('#sd-m-close')?.addEventListener('click', close);
+    card.querySelector('#sd-m-maximize')?.addEventListener('click', () => {
+      isMaximized = !isMaximized;
+      syncMaximize();
+      paint();
+    });
     card.querySelector('#sd-m-gen')?.addEventListener('click', () => openBasicUnitGeneratorModal());
     card.querySelector('#sd-m-reload-daemon')?.addEventListener('click', () => runUnitAction('', 'daemon-reload'));
     card.querySelector('#sd-m-refresh')?.addEventListener('click', () => loadUnits());
