@@ -1,21 +1,38 @@
-export interface PluginContext {
-  id: string;
-  name: string;
-  version: string;
+export interface ExecTarget {
+  mode: 'local' | 'ssh' | 'agent';
+  hostId?: string;
+  agentUrl?: string;
+  label: string;
 }
 
-export interface ToolbarButtonDef {
-  id: string;
-  pluginId: string;
-  title: string;
-  icon?: string;
-  onClick: () => void | Promise<void>;
+export interface ExecOutput {
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+  error?: string;
 }
 
-export interface SplitPanelDef {
-  id: string;
-  pluginId: string;
-  title: string;
-  open: boolean;
-  render: (container: HTMLElement) => void;
+export interface SystemdUnitRow {
+  unit: string;
+  load: string;
+  active: string;
+  sub: string;
+  description: string;
+  unitFileState?: string;
+}
+
+export interface UnitWarning {
+  line: number;
+  column: number;
+  message: string;
+}
+
+export interface BasicUnitInput {
+  unitName: string;
+  type: 'service' | 'timer';
+  description: string;
+  execStart?: string;
+  user?: string;
+  restart?: string;
+  onCalendar?: string;
 }

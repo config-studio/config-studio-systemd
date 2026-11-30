@@ -1,16 +1,18 @@
-/* Config Studio Custom Plugin Styles */
-
-.cs-plugin-container {
-  padding: 16px;
-  background-color: var(--color-base-surface, #1e222b);
-  color: var(--color-text-main, #e2e8f0);
-  border-radius: 8px;
-  border: 1px solid var(--color-base-border, #2d3748);
+/* Config Studio — Systemd Studio Stylesheet */
+.cs-sysd-card {
+  background-color: var(--color-surface, #21262d);
+  border: 1px solid var(--color-border, #30363d);
+  color: var(--text-primary, #f8fafc);
 }
-
-.cs-plugin-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-accent, #00d2b4);
-  margin-bottom: 8px;
+.cs-sysd-badge-active {
+  background-color: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+}
+.cs-sysd-badge-failed {
+  background-color: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+}
+.cs-sysd-badge-inactive {
+  background-color: rgba(148, 163, 184, 0.16);
+  color: #94a3b8;
 }

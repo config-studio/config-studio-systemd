@@ -1,0 +1,7 @@
+{
+  "panel": "Службы Systemd",
+  "verify": "Проверить Unit",
+  "generator": "Создать Unit",
+  "daemon_reload": "daemon-reload",
+  "logs": "Логи (journalctl)"
+}

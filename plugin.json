@@ -1,31 +1,49 @@
 {
-  "id": "my-plugin",
-  "name": "My Custom Plugin",
+  "id": "systemd",
+  "name": "Systemd Studio",
   "version": "1.0.0",
-  "description": "Custom extension for Config Studio built with official plugin template",
-  "author": "Author Name <author@example.com>",
-  "license": "MIT",
-  "icon": "puzzle",
+  "description": "Управление демонами Linux: панель служб в стиле Traefik (запуск, стоп, рестарт, автозапуск), базовый конструктор .service/.timer, валидация systemd-analyze и логи journalctl в Bottom Dock",
+  "author": "Config Studio Team",
+  "homepage": "https://github.com/config-studio/config-studio-systemd",
+  "icon": "cpu",
   "entry": "main.js",
   "css": "style.css",
   "styles": ["style.css"],
   "permissions": [
-    "fs.read",
-    "fs.write",
     "ui.panels",
     "toolbar",
-    "contextmenu"
+    "contextmenu",
+    "terminal.exec",
+    "remote.exec"
   ],
+  "fileMatches": [
+    "*.service",
+    "*.timer",
+    "*.mount",
+    "*.socket",
+    "/etc/systemd/system/**",
+    "/lib/systemd/system/**"
+  ],
+  "optionalDependencies": {
+    "servers": ">=1.0.0"
+  },
   "locales": {
     "ru": {
-      "name": "Мой плагин",
-      "description": "Пользовательское расширение для Config Studio"
+      "name": "Systemd Studio",
+      "description": "Панель служб (Start/Stop/Restart/Enable/Disable), конструктор Unit-файлов, systemd-analyze и journalctl"
     },
     "en": {
-      "name": "My Custom Plugin",
-      "description": "Custom extension for Config Studio"
+      "name": "Systemd Studio",
+      "description": "Systemd Unit Studio: services control panel, basic unit generator, systemd-analyze linter, and journalctl streaming"
     }
   },
-  "minAppVersion": "2.3.6",
-  "tags": ["template", "custom"]
+  "actionToolbar": {
+    "primaryAction": "panel",
+    "targets": [
+      { "id": "panel", "label": "Панель служб Systemd" },
+      { "id": "verify", "label": "systemd-analyze verify" },
+      { "id": "generator", "label": "Создать Unit (.service/.timer)" }
+    ]
+  },
+  "minAppVersion": "2.3.6"
 }
