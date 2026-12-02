@@ -232,7 +232,7 @@ export async function openSystemdMatrixModal(): Promise<void> {
     size: 'xxl',
     height: 'full',
     allowMaximize: true,
-    orientation: 'both',
+    scrollable: false,
     onClose: cleanup
   });
 
@@ -307,6 +307,113 @@ export async function openSystemdMatrixModal(): Promise<void> {
     });
   };
 
+  modal.bodyEl.className = 'p-4 text-xs flex-1 flex flex-col min-h-0 gap-3';
+  modal.bodyEl.innerHTML = `
+    <div id="sd-m-error" class="hidden p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 shrink-0"></div>
+    <div id="sd-m-table-host" class="flex-1 min-h-0"></div>
+  `;
+
+  const errorEl = modal.bodyEl.querySelector('#sd-m-error') as HTMLElement;
+  const tableHost = modal.bodyEl.querySelector('#sd-m-table-host') as HTMLElement;
+
+  const tableCtrl = cs.ui.renderTable(tableHost, {
+    rowKey: 'unit',
+    dense: true,
+    fillHeight: true,
+    loading: true,
+    loadingText: 'Загрузка списка юнитов...',
+    emptyTitle: 'Юниты не найдены',
+    highlightRow: (u: SystemdUnitRow) => Boolean(associatedUnit && associatedUnit === u.unit),
+    columns: [
+      {
+        key: 'unit',
+        label: 'Unit',
+        sortable: true,
+        sortValue: (u: SystemdUnitRow) => u.unit,
+        render: (u: SystemdUnitRow) => ({
+          html: `<div class="font-mono font-semibold cs-sysd-primary">${escapeHtml(u.unit)}</div>` +
+            (u.description ? `<div class="text-[11px] cs-sysd-muted truncate max-w-xs">${escapeHtml(u.description)}</div>` : '')
+        })
+      },
+      {
+        key: 'active',
+        label: 'Статус',
+        sortable: true,
+        sortValue: (u: SystemdUnitRow) => `${u.active}:${u.sub}`,
+        render: (u: SystemdUnitRow) => ({
+          badge: {
+            text: `${u.active} (${u.sub})`,
+            variant: u.active === 'active' ? 'success' : u.active === 'failed' ? 'error' : 'neutral'
+          }
+        })
+      },
+      {
+        key: 'unitFileState',
+        label: 'Автозапуск',
+        hideBelow: 'sm',
+        sortable: true,
+        sortValue: (u: SystemdUnitRow) => u.unitFileState || 'static',
+        render: (u: SystemdUnitRow) => ({
+          badge: {
+            text: u.unitFileState || 'static',
+            variant: u.unitFileState === 'enabled' ? 'info' : 'neutral'
+          }
+        })
+      },
+      {
+        key: 'actions',
+        label: 'Действия',
+        align: 'right',
+        render: (u: SystemdUnitRow) => {
+          const isRunning = u.active === 'active';
+          const isEnabled = u.unitFileState === 'enabled';
+          return {
+            actions: [
+              {
+                label: '🔄 Рестарт',
+                title: 'Перезапустить',
+                variant: 'secondary',
+                size: 'xs',
+                onClick: () => runUnitAction(u.unit, 'restart')
+              },
+              {
+                label: isRunning ? '⏹ Стоп' : '▶ Старт',
+                variant: isRunning ? 'danger' : 'primary',
+                size: 'xs',
+                onClick: () => runUnitAction(u.unit, isRunning ? 'stop' : 'start')
+              },
+              {
+                label: isEnabled ? 'Откл. авто' : 'Вкл. авто',
+                variant: 'outline',
+                size: 'xs',
+                onClick: () => runUnitAction(u.unit, isEnabled ? 'disable' : 'enable')
+              },
+              {
+                label: '📜',
+                title: 'Логи journalctl в Bottom Dock',
+                variant: 'ghost',
+                size: 'xs',
+                onClick: () => {
+                  cs.logs?.openStream?.({
+                    id: `journal-${u.unit}`,
+                    title: `journalctl: ${u.unit}`,
+                    source: 'journalctl',
+                    cmd: `journalctl -u ${shellQuote(u.unit)} -n 50 -f --no-pager`,
+                    hostId: cachedTarget?.mode !== 'local' ? cachedTarget?.hostId : undefined,
+                    sudo: useSudo
+                  });
+                  modal.close();
+                }
+              }
+            ]
+          };
+        }
+      }
+    ],
+    data: []
+  });
+  controllers.push(tableCtrl);
+
   const paintTable = () => {
     syncFilterButtons();
 
@@ -323,84 +430,18 @@ export async function openSystemdMatrixModal(): Promise<void> {
       return true;
     });
 
-    modal.bodyEl.className = 'p-4 text-xs';
-    modal.bodyEl.innerHTML = loading
-      ? `<div class="p-8 text-center cs-sysd-muted">Загрузка списка юнитов...</div>`
-      : errorMsg
-        ? `<div class="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300">${escapeHtml(errorMsg)}</div>`
-        : filtered.length === 0
-          ? `<div class="p-8 text-center cs-sysd-muted">Юниты не найдены</div>`
-          : `
-            <table class="cs-sysd-table w-full text-left border-collapse">
-              <thead>
-                <tr class="text-[10px] uppercase tracking-wider border-b border-base-border">
-                  <th class="py-2 px-3">Unit</th>
-                  <th class="py-2 px-3">Статус</th>
-                  <th class="py-2 px-3">Автозапуск</th>
-                  <th class="py-2 px-3 text-right">Действия</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-base-border/50">
-                ${filtered.slice(0, 120).map(u => {
-                  const isRunning = u.active === 'active';
-                  const isEnabled = u.unitFileState === 'enabled';
-                  const badgeCls = isRunning
-                    ? 'cs-sysd-badge-active'
-                    : u.active === 'failed'
-                      ? 'cs-sysd-badge-failed'
-                      : 'cs-sysd-badge-inactive';
-                  const highlight = associatedUnit === u.unit ? 'bg-accent/5' : '';
-                  return `
-                    <tr class="hover:bg-base-surface-hover/80 ${highlight}">
-                      <td class="py-2.5 px-3">
-                        <div class="font-mono font-semibold cs-sysd-primary">${escapeHtml(u.unit)}</div>
-                        <div class="text-[11px] cs-sysd-muted truncate max-w-xs">${escapeHtml(u.description)}</div>
-                      </td>
-                      <td class="py-2.5 px-3 whitespace-nowrap">
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeCls}">${escapeHtml(u.active)} (${escapeHtml(u.sub)})</span>
-                      </td>
-                      <td class="py-2.5 px-3 whitespace-nowrap">
-                        <span class="text-[11px] font-mono ${isEnabled ? 'text-emerald-400' : 'cs-sysd-muted'}">${escapeHtml(u.unitFileState || 'static')}</span>
-                      </td>
-                      <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
-                        <button data-act="restart" data-u="${escapeHtml(u.unit)}" class="px-2 py-1 rounded cs-sysd-btn cursor-pointer" title="Перезапустить">🔄 Рестарт</button>
-                        <button data-act="${isRunning ? 'stop' : 'start'}" data-u="${escapeHtml(u.unit)}" class="px-2 py-1 rounded ${isRunning ? 'bg-red-500/20 text-red-300 border-red-500/30' : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'} border cursor-pointer">
-                          ${isRunning ? '⏹ Стоп' : '▶ Старт'}
-                        </button>
-                        <button data-act="${isEnabled ? 'disable' : 'enable'}" data-u="${escapeHtml(u.unit)}" class="px-2 py-1 rounded cs-sysd-btn cursor-pointer">
-                          ${isEnabled ? 'Откл. авто' : 'Вкл. авто'}
-                        </button>
-                        <button data-logs="${escapeHtml(u.unit)}" class="px-2 py-1 rounded cs-sysd-btn cursor-pointer" title="Логи journalctl в Bottom Dock">📜</button>
-                      </td>
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          `;
-
-    (modal.bodyEl as HTMLElement).querySelectorAll('[data-act]').forEach((btn: Element) => {
-      btn.addEventListener('click', () => {
-        const unit = btn.getAttribute('data-u') || '';
-        const act = btn.getAttribute('data-act') as any;
-        runUnitAction(unit, act);
+    if (errorMsg) {
+      errorEl.textContent = errorMsg;
+      errorEl.classList.remove('hidden');
+      tableHost.classList.add('hidden');
+    } else {
+      errorEl.classList.add('hidden');
+      tableHost.classList.remove('hidden');
+      tableCtrl.update({
+        loading,
+        data: filtered.slice(0, 120)
       });
-    });
-
-    (modal.bodyEl as HTMLElement).querySelectorAll('[data-logs]').forEach((btn: Element) => {
-      btn.addEventListener('click', () => {
-        const unit = btn.getAttribute('data-logs') || '';
-        cs.logs?.openStream?.({
-          id: `journal-${unit}`,
-          title: `journalctl: ${unit}`,
-          source: 'journalctl',
-          cmd: `journalctl -u ${shellQuote(unit)} -n 50 -f --no-pager`,
-          hostId: cachedTarget?.mode !== 'local' ? cachedTarget?.hostId : undefined,
-          sudo: useSudo
-        });
-        modal.close();
-      });
-    });
+    }
   };
 
   const loadUnits = async () => {

@@ -4,14 +4,6 @@
   border-bottom: 1px solid var(--color-border, #30363d);
 }
 
-.cs-sysd-table thead th {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background-color: var(--color-surface, #21262d);
-  color: var(--text-muted, #94a3b8);
-}
-
 .cs-sysd-primary {
   color: var(--text-primary, #f8fafc);
 }
@@ -35,19 +27,4 @@
 
 .cs-sysd-btn:hover {
   background-color: var(--color-surface-hover, #30363d);
-}
-
-.cs-sysd-badge-active {
-  background-color: rgba(16, 185, 129, 0.16);
-  color: #34d399;
-}
-
-.cs-sysd-badge-failed {
-  background-color: rgba(239, 68, 68, 0.16);
-  color: #f87171;
-}
-
-.cs-sysd-badge-inactive {
-  background-color: rgba(148, 163, 184, 0.16);
-  color: #94a3b8;
 }

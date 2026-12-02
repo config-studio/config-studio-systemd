@@ -437,7 +437,7 @@ WantedBy=multi-user.target
       size: "xxl",
       height: "full",
       allowMaximize: true,
-      orientation: "both",
+      scrollable: false,
       onClose: cleanup
     });
     modal.headerActionsEl.innerHTML = `
@@ -498,6 +498,109 @@ WantedBy=multi-user.target
         btn.className = f === statusFilter ? f === "active" ? "px-2.5 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/20 text-emerald-300 font-bold cursor-pointer" : f === "failed" ? "px-2.5 py-1.5 rounded-lg border border-red-500/30 bg-red-500/20 text-red-300 font-bold cursor-pointer" : "px-2.5 py-1.5 rounded-lg bg-accent text-slate-950 font-bold cursor-pointer" : "px-2.5 py-1.5 rounded-lg cs-sysd-btn cursor-pointer";
       });
     };
+    modal.bodyEl.className = "p-4 text-xs flex-1 flex flex-col min-h-0 gap-3";
+    modal.bodyEl.innerHTML = `
+    <div id="sd-m-error" class="hidden p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 shrink-0"></div>
+    <div id="sd-m-table-host" class="flex-1 min-h-0"></div>
+  `;
+    const errorEl = modal.bodyEl.querySelector("#sd-m-error");
+    const tableHost = modal.bodyEl.querySelector("#sd-m-table-host");
+    const tableCtrl = cs.ui.renderTable(tableHost, {
+      rowKey: "unit",
+      dense: true,
+      fillHeight: true,
+      loading: true,
+      loadingText: "\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430 \u0441\u043F\u0438\u0441\u043A\u0430 \u044E\u043D\u0438\u0442\u043E\u0432...",
+      emptyTitle: "\u042E\u043D\u0438\u0442\u044B \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u044B",
+      highlightRow: (u) => Boolean(associatedUnit && associatedUnit === u.unit),
+      columns: [
+        {
+          key: "unit",
+          label: "Unit",
+          sortable: true,
+          sortValue: (u) => u.unit,
+          render: (u) => ({
+            html: `<div class="font-mono font-semibold cs-sysd-primary">${escapeHtml(u.unit)}</div>` + (u.description ? `<div class="text-[11px] cs-sysd-muted truncate max-w-xs">${escapeHtml(u.description)}</div>` : "")
+          })
+        },
+        {
+          key: "active",
+          label: "\u0421\u0442\u0430\u0442\u0443\u0441",
+          sortable: true,
+          sortValue: (u) => `${u.active}:${u.sub}`,
+          render: (u) => ({
+            badge: {
+              text: `${u.active} (${u.sub})`,
+              variant: u.active === "active" ? "success" : u.active === "failed" ? "error" : "neutral"
+            }
+          })
+        },
+        {
+          key: "unitFileState",
+          label: "\u0410\u0432\u0442\u043E\u0437\u0430\u043F\u0443\u0441\u043A",
+          hideBelow: "sm",
+          sortable: true,
+          sortValue: (u) => u.unitFileState || "static",
+          render: (u) => ({
+            badge: {
+              text: u.unitFileState || "static",
+              variant: u.unitFileState === "enabled" ? "info" : "neutral"
+            }
+          })
+        },
+        {
+          key: "actions",
+          label: "\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u044F",
+          align: "right",
+          render: (u) => {
+            const isRunning = u.active === "active";
+            const isEnabled = u.unitFileState === "enabled";
+            return {
+              actions: [
+                {
+                  label: "\u{1F504} \u0420\u0435\u0441\u0442\u0430\u0440\u0442",
+                  title: "\u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C",
+                  variant: "secondary",
+                  size: "xs",
+                  onClick: () => runUnitAction(u.unit, "restart")
+                },
+                {
+                  label: isRunning ? "\u23F9 \u0421\u0442\u043E\u043F" : "\u25B6 \u0421\u0442\u0430\u0440\u0442",
+                  variant: isRunning ? "danger" : "primary",
+                  size: "xs",
+                  onClick: () => runUnitAction(u.unit, isRunning ? "stop" : "start")
+                },
+                {
+                  label: isEnabled ? "\u041E\u0442\u043A\u043B. \u0430\u0432\u0442\u043E" : "\u0412\u043A\u043B. \u0430\u0432\u0442\u043E",
+                  variant: "outline",
+                  size: "xs",
+                  onClick: () => runUnitAction(u.unit, isEnabled ? "disable" : "enable")
+                },
+                {
+                  label: "\u{1F4DC}",
+                  title: "\u041B\u043E\u0433\u0438 journalctl \u0432 Bottom Dock",
+                  variant: "ghost",
+                  size: "xs",
+                  onClick: () => {
+                    cs.logs?.openStream?.({
+                      id: `journal-${u.unit}`,
+                      title: `journalctl: ${u.unit}`,
+                      source: "journalctl",
+                      cmd: `journalctl -u ${shellQuote(u.unit)} -n 50 -f --no-pager`,
+                      hostId: cachedTarget?.mode !== "local" ? cachedTarget?.hostId : void 0,
+                      sudo: useSudo
+                    });
+                    modal.close();
+                  }
+                }
+              ]
+            };
+          }
+        }
+      ],
+      data: []
+    });
+    controllers.push(tableCtrl);
     const paintTable = () => {
       syncFilterButtons();
       const filtered = units.filter((u) => {
@@ -508,72 +611,18 @@ WantedBy=multi-user.target
         }
         return true;
       });
-      modal.bodyEl.className = "p-4 text-xs";
-      modal.bodyEl.innerHTML = loading ? `<div class="p-8 text-center cs-sysd-muted">\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430 \u0441\u043F\u0438\u0441\u043A\u0430 \u044E\u043D\u0438\u0442\u043E\u0432...</div>` : errorMsg ? `<div class="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300">${escapeHtml(errorMsg)}</div>` : filtered.length === 0 ? `<div class="p-8 text-center cs-sysd-muted">\u042E\u043D\u0438\u0442\u044B \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u044B</div>` : `
-            <table class="cs-sysd-table w-full text-left border-collapse">
-              <thead>
-                <tr class="text-[10px] uppercase tracking-wider border-b border-base-border">
-                  <th class="py-2 px-3">Unit</th>
-                  <th class="py-2 px-3">\u0421\u0442\u0430\u0442\u0443\u0441</th>
-                  <th class="py-2 px-3">\u0410\u0432\u0442\u043E\u0437\u0430\u043F\u0443\u0441\u043A</th>
-                  <th class="py-2 px-3 text-right">\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u044F</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-base-border/50">
-                ${filtered.slice(0, 120).map((u) => {
-        const isRunning = u.active === "active";
-        const isEnabled = u.unitFileState === "enabled";
-        const badgeCls = isRunning ? "cs-sysd-badge-active" : u.active === "failed" ? "cs-sysd-badge-failed" : "cs-sysd-badge-inactive";
-        const highlight = associatedUnit === u.unit ? "bg-accent/5" : "";
-        return `
-                    <tr class="hover:bg-base-surface-hover/80 ${highlight}">
-                      <td class="py-2.5 px-3">
-                        <div class="font-mono font-semibold cs-sysd-primary">${escapeHtml(u.unit)}</div>
-                        <div class="text-[11px] cs-sysd-muted truncate max-w-xs">${escapeHtml(u.description)}</div>
-                      </td>
-                      <td class="py-2.5 px-3 whitespace-nowrap">
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${badgeCls}">${escapeHtml(u.active)} (${escapeHtml(u.sub)})</span>
-                      </td>
-                      <td class="py-2.5 px-3 whitespace-nowrap">
-                        <span class="text-[11px] font-mono ${isEnabled ? "text-emerald-400" : "cs-sysd-muted"}">${escapeHtml(u.unitFileState || "static")}</span>
-                      </td>
-                      <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
-                        <button data-act="restart" data-u="${escapeHtml(u.unit)}" class="px-2 py-1 rounded cs-sysd-btn cursor-pointer" title="\u041F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u0442\u0438\u0442\u044C">\u{1F504} \u0420\u0435\u0441\u0442\u0430\u0440\u0442</button>
-                        <button data-act="${isRunning ? "stop" : "start"}" data-u="${escapeHtml(u.unit)}" class="px-2 py-1 rounded ${isRunning ? "bg-red-500/20 text-red-300 border-red-500/30" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"} border cursor-pointer">
-                          ${isRunning ? "\u23F9 \u0421\u0442\u043E\u043F" : "\u25B6 \u0421\u0442\u0430\u0440\u0442"}
-                        </button>
-                        <button data-act="${isEnabled ? "disable" : "enable"}" data-u="${escapeHtml(u.unit)}" class="px-2 py-1 rounded cs-sysd-btn cursor-pointer">
-                          ${isEnabled ? "\u041E\u0442\u043A\u043B. \u0430\u0432\u0442\u043E" : "\u0412\u043A\u043B. \u0430\u0432\u0442\u043E"}
-                        </button>
-                        <button data-logs="${escapeHtml(u.unit)}" class="px-2 py-1 rounded cs-sysd-btn cursor-pointer" title="\u041B\u043E\u0433\u0438 journalctl \u0432 Bottom Dock">\u{1F4DC}</button>
-                      </td>
-                    </tr>
-                  `;
-      }).join("")}
-              </tbody>
-            </table>
-          `;
-      modal.bodyEl.querySelectorAll("[data-act]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const unit = btn.getAttribute("data-u") || "";
-          const act = btn.getAttribute("data-act");
-          runUnitAction(unit, act);
+      if (errorMsg) {
+        errorEl.textContent = errorMsg;
+        errorEl.classList.remove("hidden");
+        tableHost.classList.add("hidden");
+      } else {
+        errorEl.classList.add("hidden");
+        tableHost.classList.remove("hidden");
+        tableCtrl.update({
+          loading,
+          data: filtered.slice(0, 120)
         });
-      });
-      modal.bodyEl.querySelectorAll("[data-logs]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const unit = btn.getAttribute("data-logs") || "";
-          cs.logs?.openStream?.({
-            id: `journal-${unit}`,
-            title: `journalctl: ${unit}`,
-            source: "journalctl",
-            cmd: `journalctl -u ${shellQuote(unit)} -n 50 -f --no-pager`,
-            hostId: cachedTarget?.mode !== "local" ? cachedTarget?.hostId : void 0,
-            sudo: useSudo
-          });
-          modal.close();
-        });
-      });
+      }
     };
     const loadUnits = async () => {
       loading = true;
