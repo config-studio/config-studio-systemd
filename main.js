@@ -323,29 +323,17 @@ WantedBy=multi-user.target
     modal.bodyEl.className = "p-5 space-y-3 text-xs";
     modal.bodyEl.innerHTML = `
     <div class="grid grid-cols-2 gap-2.5">
-      <div>
-        <label class="block text-[11px] cs-sysd-muted mb-1">\u0418\u043C\u044F \u0441\u043B\u0443\u0436\u0431\u044B</label>
-        <input id="sd-gen-name" type="text" value="my-app" class="w-full px-3 py-1.5 rounded-lg cs-sysd-input outline-none" />
-      </div>
+      <div id="sd-gen-name-host"></div>
       <div>
         <label class="block text-[11px] cs-sysd-muted mb-1">\u0422\u0438\u043F Unit</label>
         <div id="sd-gen-type-host"></div>
       </div>
     </div>
-    <div>
-      <label class="block text-[11px] cs-sysd-muted mb-1">Description</label>
-      <input id="sd-gen-desc" type="text" placeholder="My Application Service" class="w-full px-3 py-1.5 rounded-lg cs-sysd-input outline-none" />
-    </div>
+    <div id="sd-gen-desc-host"></div>
     <div id="sd-gen-svc-fields" class="space-y-2.5">
-      <div>
-        <label class="block text-[11px] cs-sysd-muted mb-1">ExecStart</label>
-        <input id="sd-gen-exec" type="text" placeholder="/usr/local/bin/my-app --port 8080" class="w-full px-3 py-1.5 rounded-lg cs-sysd-input outline-none font-mono" />
-      </div>
+      <div id="sd-gen-exec-host"></div>
       <div class="grid grid-cols-2 gap-2.5">
-        <div>
-          <label class="block text-[11px] cs-sysd-muted mb-1">User (\u043E\u043F\u0446\u0438\u043E\u043D\u0430\u043B\u044C\u043D\u043E)</label>
-          <input id="sd-gen-user" type="text" placeholder="www-data" class="w-full px-3 py-1.5 rounded-lg cs-sysd-input outline-none" />
-        </div>
+        <div id="sd-gen-user-host"></div>
         <div>
           <label class="block text-[11px] cs-sysd-muted mb-1">Restart</label>
           <div id="sd-gen-restart-host"></div>
@@ -353,18 +341,40 @@ WantedBy=multi-user.target
       </div>
     </div>
     <div id="sd-gen-timer-fields" class="hidden">
-      <label class="block text-[11px] cs-sysd-muted mb-1">OnCalendar</label>
-      <input id="sd-gen-cal" type="text" value="*-*-* 03:00:00" class="w-full px-3 py-1.5 rounded-lg cs-sysd-input outline-none font-mono" />
+      <div id="sd-gen-cal-host"></div>
     </div>
   `;
     modal.footerEl.innerHTML = `
     <div class="flex justify-end gap-2 w-full">
-      <button id="sd-gen-cancel" class="px-3 py-1.5 rounded-lg cs-sysd-btn cursor-pointer text-xs">\u041E\u0442\u043C\u0435\u043D\u0430</button>
-      <button id="sd-gen-create" class="px-4 py-1.5 rounded-lg bg-accent text-slate-950 font-bold cursor-pointer text-xs">\u0421\u043E\u0437\u0434\u0430\u0442\u044C \u0444\u0430\u0439\u043B</button>
+      <div id="sd-gen-cancel-host"></div>
+      <div id="sd-gen-create-host"></div>
     </div>
   `;
     const svcFields = modal.bodyEl.querySelector("#sd-gen-svc-fields");
     const timerFields = modal.bodyEl.querySelector("#sd-gen-timer-fields");
+    const nameCtrl = cs.ui.renderInput(modal.bodyEl.querySelector("#sd-gen-name-host"), {
+      label: "\u0418\u043C\u044F \u0441\u043B\u0443\u0436\u0431\u044B",
+      value: "my-app"
+    });
+    const descCtrl = cs.ui.renderInput(modal.bodyEl.querySelector("#sd-gen-desc-host"), {
+      label: "Description",
+      placeholder: "My Application Service"
+    });
+    const execCtrl = cs.ui.renderInput(modal.bodyEl.querySelector("#sd-gen-exec-host"), {
+      label: "ExecStart",
+      placeholder: "/usr/local/bin/my-app --port 8080",
+      className: "font-mono"
+    });
+    const userCtrl = cs.ui.renderInput(modal.bodyEl.querySelector("#sd-gen-user-host"), {
+      label: "User (\u043E\u043F\u0446\u0438\u043E\u043D\u0430\u043B\u044C\u043D\u043E)",
+      placeholder: "www-data"
+    });
+    const calCtrl = cs.ui.renderInput(modal.bodyEl.querySelector("#sd-gen-cal-host"), {
+      label: "OnCalendar",
+      value: "*-*-* 03:00:00",
+      className: "font-mono"
+    });
+    controllers.push(nameCtrl, descCtrl, execCtrl, userCtrl, calCtrl);
     const typeHost = modal.bodyEl.querySelector("#sd-gen-type-host");
     controllers.push(
       cs.ui.renderDropdown(typeHost, {
@@ -396,22 +406,34 @@ WantedBy=multi-user.target
         }
       })
     );
-    modal.footerEl.querySelector("#sd-gen-cancel")?.addEventListener("click", () => modal.close());
-    modal.footerEl.querySelector("#sd-gen-create")?.addEventListener("click", async () => {
-      const res = generateBasicUnit({
-        unitName: modal.bodyEl.querySelector("#sd-gen-name").value,
-        type: unitType,
-        description: modal.bodyEl.querySelector("#sd-gen-desc").value,
-        execStart: modal.bodyEl.querySelector("#sd-gen-exec").value,
-        user: modal.bodyEl.querySelector("#sd-gen-user").value,
-        restart: restartPolicy,
-        onCalendar: modal.bodyEl.querySelector("#sd-gen-cal").value
-      });
-      await cs.createFile?.(res.filename, res.content);
-      await cs.refreshFiles?.();
-      cs.showNotification?.(`\u0421\u043E\u0437\u0434\u0430\u043D Unit-\u0444\u0430\u0439\u043B ${res.filename}`, "success");
-      modal.close();
-    });
+    controllers.push(
+      cs.ui.renderButton(modal.footerEl.querySelector("#sd-gen-cancel-host"), {
+        label: "\u041E\u0442\u043C\u0435\u043D\u0430",
+        variant: "secondary",
+        size: "sm",
+        onClick: () => modal.close()
+      }),
+      cs.ui.renderButton(modal.footerEl.querySelector("#sd-gen-create-host"), {
+        label: "\u0421\u043E\u0437\u0434\u0430\u0442\u044C \u0444\u0430\u0439\u043B",
+        variant: "primary",
+        size: "sm",
+        onClick: async () => {
+          const res = generateBasicUnit({
+            unitName: nameCtrl.getValue(),
+            type: unitType,
+            description: descCtrl.getValue(),
+            execStart: execCtrl.getValue(),
+            user: userCtrl.getValue(),
+            restart: restartPolicy,
+            onCalendar: calCtrl.getValue()
+          });
+          await cs.createFile?.(res.filename, res.content);
+          await cs.refreshFiles?.();
+          cs.showNotification?.(`\u0421\u043E\u0437\u0434\u0430\u043D Unit-\u0444\u0430\u0439\u043B ${res.filename}`, "success");
+          modal.close();
+        }
+      })
+    );
   }
   async function openSystemdMatrixModal() {
     const cs = (typeof window !== "undefined" ? window.ConfigStudio : void 0) || globalThis.ConfigStudio;
@@ -424,8 +446,11 @@ WantedBy=multi-user.target
     let statusFilter = "all";
     let loading = true;
     let errorMsg = "";
+    let errorCallout = null;
     const controllers = [];
     const cleanup = () => {
+      errorCallout?.destroy?.();
+      errorCallout = null;
       while (controllers.length > 0) {
         controllers.pop()?.destroy?.();
       }
@@ -441,22 +466,14 @@ WantedBy=multi-user.target
       onClose: cleanup
     });
     modal.headerActionsEl.innerHTML = `
-    <button id="sd-m-reload-daemon" class="px-2.5 py-1.5 rounded-lg cs-sysd-btn text-xs cursor-pointer whitespace-nowrap">\u26A1 daemon-reload</button>
-    <button id="sd-m-gen" class="px-2.5 py-1.5 rounded-lg bg-accent text-slate-950 font-bold text-xs cursor-pointer whitespace-nowrap">+ \u041D\u043E\u0432\u044B\u0439 Unit</button>
+    <div id="sd-m-reload-daemon-host"></div>
+    <div id="sd-m-gen-host"></div>
   `;
     modal.subHeaderEl.className = "cs-sysd-toolbar px-4 sm:px-6 py-3 flex flex-wrap items-center gap-2.5 text-xs";
     modal.subHeaderEl.innerHTML = `
     <div id="sd-m-target-host" style="min-width: 200px;"></div>
     <div id="sd-m-sudo-host" class="px-2.5 py-1 rounded-lg border border-base-border bg-base-surface"></div>
-    <input id="sd-m-search" type="text" value="" placeholder="\u041F\u043E\u0438\u0441\u043A \u044E\u043D\u0438\u0442\u0430 (nginx, docker, glance...)"
-      style="min-width: 180px;"
-      class="flex-1 px-3 py-1.5 rounded-lg cs-sysd-input outline-none text-xs" />
-    <div class="flex items-center gap-1">
-      <button data-f="all" class="px-2.5 py-1.5 rounded-lg cursor-pointer bg-accent text-slate-950 font-bold">\u0412\u0441\u0435 (0)</button>
-      <button data-f="active" class="px-2.5 py-1.5 rounded-lg cursor-pointer cs-sysd-btn">Active</button>
-      <button data-f="failed" class="px-2.5 py-1.5 rounded-lg cursor-pointer cs-sysd-btn">Failed</button>
-    </div>
-    <button id="sd-m-refresh" class="px-2.5 py-1.5 rounded-lg cs-sysd-btn cursor-pointer" title="\u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0441\u043F\u0438\u0441\u043E\u043A">\u21BB</button>
+    <div id="sd-m-filter-host" class="flex-1 min-w-[260px]"></div>
   `;
     const targetDropdown = cs.ui.renderDropdown(
       modal.subHeaderEl.querySelector("#sd-m-target-host"),
@@ -490,17 +507,18 @@ WantedBy=multi-user.target
     );
     controllers.push(sudoToggle);
     const prefixCmd = (cmd) => useSudo ? `sudo -n ${cmd}` : cmd;
-    const syncFilterButtons = () => {
-      const allBtn = modal.subHeaderEl.querySelector('[data-f="all"]');
-      if (allBtn) allBtn.textContent = `\u0412\u0441\u0435 (${units.length})`;
-      modal.subHeaderEl.querySelectorAll("[data-f]").forEach((btn) => {
-        const f = btn.getAttribute("data-f");
-        btn.className = f === statusFilter ? f === "active" ? "px-2.5 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/20 text-emerald-300 font-bold cursor-pointer" : f === "failed" ? "px-2.5 py-1.5 rounded-lg border border-red-500/30 bg-red-500/20 text-red-300 font-bold cursor-pointer" : "px-2.5 py-1.5 rounded-lg bg-accent text-slate-950 font-bold cursor-pointer" : "px-2.5 py-1.5 rounded-lg cs-sysd-btn cursor-pointer";
-      });
+    const buildFilterTabs = () => {
+      const activeCount = units.filter((u) => u.active === "active").length;
+      const failedCount = units.filter((u) => u.active === "failed").length;
+      return [
+        { id: "all", label: "\u0412\u0441\u0435", badge: units.length },
+        { id: "active", label: "Active", badge: activeCount, badgeColor: "emerald" },
+        { id: "failed", label: "Failed", badge: failedCount, badgeColor: "red" }
+      ];
     };
     modal.bodyEl.className = "p-4 text-xs flex-1 flex flex-col min-h-0 gap-3";
     modal.bodyEl.innerHTML = `
-    <div id="sd-m-error" class="hidden p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 shrink-0"></div>
+    <div id="sd-m-error" class="hidden shrink-0"></div>
     <div id="sd-m-table-host" class="flex-1 min-h-0"></div>
   `;
     const errorEl = modal.bodyEl.querySelector("#sd-m-error");
@@ -602,7 +620,6 @@ WantedBy=multi-user.target
     });
     controllers.push(tableCtrl);
     const paintTable = () => {
-      syncFilterButtons();
       const filtered = units.filter((u) => {
         if (statusFilter === "active" && u.active !== "active") return false;
         if (statusFilter === "failed" && u.active !== "failed") return false;
@@ -612,10 +629,17 @@ WantedBy=multi-user.target
         return true;
       });
       if (errorMsg) {
-        errorEl.textContent = errorMsg;
+        errorCallout?.destroy?.();
+        errorCallout = cs.ui.renderCallout(errorEl, {
+          variant: "error",
+          title: "\u041E\u0448\u0438\u0431\u043A\u0430 Systemd",
+          message: errorMsg
+        });
         errorEl.classList.remove("hidden");
         tableHost.classList.add("hidden");
       } else {
+        errorCallout?.destroy?.();
+        errorCallout = null;
         errorEl.classList.add("hidden");
         tableHost.classList.remove("hidden");
         tableCtrl.update({
@@ -624,6 +648,34 @@ WantedBy=multi-user.target
         });
       }
     };
+    const filterBarCtrl = cs.ui.renderFilterBar(
+      modal.subHeaderEl.querySelector("#sd-m-filter-host"),
+      {
+        searchValue: searchQuery,
+        searchPlaceholder: "\u041F\u043E\u0438\u0441\u043A \u044E\u043D\u0438\u0442\u0430 (nginx, docker, glance...)",
+        onSearchChange: (val) => {
+          searchQuery = val;
+          paintTable();
+        },
+        tabs: buildFilterTabs(),
+        activeTabId: statusFilter,
+        onTabChange: (id) => {
+          statusFilter = id || "all";
+          filterBarCtrl.setActiveTabId(statusFilter);
+          paintTable();
+        },
+        actions: [
+          {
+            label: "\u21BB",
+            title: "\u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0441\u043F\u0438\u0441\u043E\u043A",
+            variant: "secondary",
+            size: "sm",
+            onClick: () => loadUnits()
+          }
+        ]
+      }
+    );
+    controllers.push(filterBarCtrl);
     const loadUnits = async () => {
       loading = true;
       errorMsg = "";
@@ -641,6 +693,7 @@ WantedBy=multi-user.target
         const [uOut, fOut = ""] = res.stdout.split("===UNIT_FILES===");
         units = parseSystemctlList(uOut, fOut);
       }
+      filterBarCtrl.update({ tabs: buildFilterTabs(), activeTabId: statusFilter });
       paintTable();
     };
     const runUnitAction = async (unitName, action) => {
@@ -653,19 +706,20 @@ WantedBy=multi-user.target
       }
       await loadUnits();
     };
-    modal.headerActionsEl.querySelector("#sd-m-gen")?.addEventListener("click", () => openBasicUnitGeneratorModal());
-    modal.headerActionsEl.querySelector("#sd-m-reload-daemon")?.addEventListener("click", () => runUnitAction("", "daemon-reload"));
-    modal.subHeaderEl.querySelector("#sd-m-refresh")?.addEventListener("click", () => loadUnits());
-    modal.subHeaderEl.querySelector("#sd-m-search")?.addEventListener("input", (e) => {
-      searchQuery = e.target.value;
-      paintTable();
-    });
-    modal.subHeaderEl.querySelectorAll("[data-f]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        statusFilter = btn.getAttribute("data-f");
-        paintTable();
-      });
-    });
+    controllers.push(
+      cs.ui.renderButton(modal.headerActionsEl.querySelector("#sd-m-reload-daemon-host"), {
+        label: "\u26A1 daemon-reload",
+        variant: "secondary",
+        size: "xs",
+        onClick: () => runUnitAction("", "daemon-reload")
+      }),
+      cs.ui.renderButton(modal.headerActionsEl.querySelector("#sd-m-gen-host"), {
+        label: "+ \u041D\u043E\u0432\u044B\u0439 Unit",
+        variant: "primary",
+        size: "xs",
+        onClick: () => openBasicUnitGeneratorModal()
+      })
+    );
     loadUnits();
   }
 

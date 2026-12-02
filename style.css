@@ -11,20 +11,3 @@
 .cs-sysd-muted {
   color: var(--text-muted, #94a3b8);
 }
-
-.cs-sysd-input {
-  background-color: var(--color-surface, #21262d);
-  border: 1px solid var(--color-border, #30363d);
-  color: var(--text-primary, #f8fafc);
-}
-
-.cs-sysd-btn {
-  background-color: var(--color-surface, #21262d);
-  border: 1px solid var(--color-border, #30363d);
-  color: var(--text-primary, #f8fafc);
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.cs-sysd-btn:hover {
-  background-color: var(--color-surface-hover, #30363d);
-}
