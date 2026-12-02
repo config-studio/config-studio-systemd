@@ -1,7 +1,7 @@
 {
   "id": "systemd",
   "name": "Systemd Studio",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Управление демонами Linux: панель служб в стиле Traefik (запуск, стоп, рестарт, автозапуск), базовый конструктор .service/.timer, валидация systemd-analyze и логи journalctl в Bottom Dock",
   "author": "Config Studio Team",
   "homepage": "https://github.com/config-studio/config-studio-systemd",
@@ -14,7 +14,8 @@
     "toolbar",
     "contextmenu",
     "terminal.exec",
-    "remote.exec"
+    "remote.exec",
+    "service:fleet-manager"
   ],
   "fileMatches": [
     "*.service",
@@ -45,5 +46,5 @@
       { "id": "generator", "label": "Создать Unit (.service/.timer)" }
     ]
   },
-  "minAppVersion": "2.3.17"
+  "minAppVersion": "2.3.18"
 }

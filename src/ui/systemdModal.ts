@@ -1,4 +1,4 @@
-import { executeOnTarget, listExecTargets } from '../exec';
+import { encodeUtf8Base64, escapeHtml, getCS, shellQuote, type ExecTarget } from '@config-studio/plugin-sdk';
 import {
   detectAssociatedService,
   generateBasicUnit,
@@ -7,50 +7,34 @@ import {
   parseSystemctlList,
   parseSystemdAnalyzeOutput
 } from '../unitParser';
-import { ExecTarget, SystemdUnitRow, UnitWarning } from '../types';
+import { SystemdUnitRow, UnitWarning } from '../types';
 
 const PLUGIN_ID = 'systemd';
 let cachedTarget: ExecTarget | null = null;
 let useSudo = false;
 
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
-function shellQuote(val: string): string {
-  return `'${val.replace(/'/g, "'\\''")}'`;
-}
-
-function encodeUtf8Base64(text: string): string {
-  if (typeof btoa !== 'function' || typeof TextEncoder === 'undefined') return '';
-  const bytes = new TextEncoder().encode(text);
-  let bin = '';
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return btoa(bin);
-}
-
 export async function runSystemdVerify(showToast = false): Promise<UnitWarning[]> {
-  const cs = (typeof window !== 'undefined' ? (window as any).ConfigStudio : undefined) || (globalThis as any).ConfigStudio;
+  const cs = getCS();
   const editor = cs?.getEditor?.();
   const monaco = cs?.getMonaco?.();
   const model = editor?.getModel?.();
   const file = cs?.getActiveFile?.();
   const filename = file?.path || file?.name || '';
-  if (!editor || !monaco || !model || !isSystemdUnitFile(filename)) return [];
+  if (!cs || !editor || !monaco || !model || !isSystemdUnitFile(filename)) return [];
 
   const content = model.getValue();
   const offlineWarnings = lintUnitOffline(content, filename);
   let remoteWarnings: UnitWarning[] = [];
 
   try {
-    const targets = await listExecTargets(PLUGIN_ID);
+    const targets = await cs.targets.list(PLUGIN_ID);
     const target = cachedTarget || targets[0];
     const b64 = encodeUtf8Base64(content);
     const rawBase = filename.split(/[\\/]/).pop() || 'unit.service';
     const safeBase = rawBase.replace(/[^a-zA-Z0-9_.@-]/g, '_');
     if (b64) {
       const cmd = `TMP=$(mktemp -d) && printf '%s' ${shellQuote(b64)} | base64 -d > "$TMP/${safeBase}" && systemd-analyze verify "$TMP/${safeBase}" 2>&1; RC=$?; rm -rf "$TMP"; exit $RC`;
-      const res = await executeOnTarget(PLUGIN_ID, target, cmd);
+      const res = await cs.targets.exec(PLUGIN_ID, target, cmd);
       if (res.exitCode !== 0 && !/command not found|not found/i.test(res.stdout + res.stderr)) {
         remoteWarnings = parseSystemdAnalyzeOutput(res.stdout + '\n' + res.stderr);
       }
@@ -81,7 +65,8 @@ export async function runSystemdVerify(showToast = false): Promise<UnitWarning[]
 }
 
 export function openBasicUnitGeneratorModal(): void {
-  const cs = (typeof window !== 'undefined' ? (window as any).ConfigStudio : undefined) || (globalThis as any).ConfigStudio;
+  const cs = getCS();
+  if (!cs) return;
   let unitType: 'service' | 'timer' = 'service';
   let restartPolicy = 'always';
   const controllers: Array<{ destroy?: () => void }> = [];
@@ -228,8 +213,9 @@ export function openBasicUnitGeneratorModal(): void {
  * Traefik-style interactive Matrix panel for Systemd services & timers
  */
 export async function openSystemdMatrixModal(): Promise<void> {
-  const cs = (typeof window !== 'undefined' ? (window as any).ConfigStudio : undefined) || (globalThis as any).ConfigStudio;
-  const targets = await listExecTargets(PLUGIN_ID);
+  const cs = getCS();
+  if (!cs) return;
+  const targets = await cs.targets.list(PLUGIN_ID);
   if (!cachedTarget) cachedTarget = targets[0];
 
   const activeFile = cs?.getActiveFile?.();
@@ -494,7 +480,7 @@ export async function openSystemdMatrixModal(): Promise<void> {
     loading = true;
     errorMsg = '';
     paintTable();
-    const res = await executeOnTarget(
+    const res = await cs.targets.exec(
       PLUGIN_ID,
       cachedTarget!,
       `systemctl list-units --type=service,timer --all --no-pager --plain --no-legend && echo "===UNIT_FILES===" && systemctl list-unit-files --type=service,timer --no-pager --no-legend`
@@ -516,7 +502,7 @@ export async function openSystemdMatrixModal(): Promise<void> {
       action === 'daemon-reload'
         ? prefixCmd('systemctl daemon-reload')
         : prefixCmd(`systemctl ${action} ${shellQuote(unitName)}`);
-    const res = await executeOnTarget(PLUGIN_ID, cachedTarget!, cmd);
+    const res = await cs.targets.exec(PLUGIN_ID, cachedTarget!, cmd);
     if (res.exitCode === 0) {
       cs.showNotification?.(`${action} для ${unitName || 'systemd'} выполнен`, 'success');
     } else {

@@ -1,13 +1,17 @@
 {
   "name": "config-studio-systemd",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Systemd Service & Timer Studio for Config Studio",
   "main": "main.js",
   "scripts": {
     "build": "node build.js",
     "pack": "node pack.js",
+    "typecheck": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
     "test:ts": "tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@config-studio/plugin-sdk": "github:config-studio/config-studio-plugin-docs#v2.3.19"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

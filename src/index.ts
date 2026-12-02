@@ -1,10 +1,11 @@
+import { getCS } from '@config-studio/plugin-sdk';
 import { openBasicUnitGeneratorModal, openSystemdMatrixModal, runSystemdVerify } from './ui/systemdModal';
 import { detectAssociatedService, isSystemdUnitFile, parseSystemdOutline } from './unitParser';
 
 const PLUGIN_ID = 'systemd';
 
 export function initializePlugin(manifest?: { id?: string; name?: string; version?: string }): void {
-  const cs = (typeof window !== 'undefined' ? (window as any).ConfigStudio : undefined) || (globalThis as any).ConfigStudio;
+  const cs = getCS();
   if (!cs) {
     console.warn('[Systemd Studio] ConfigStudio API not found.');
     return;
@@ -15,7 +16,7 @@ export function initializePlugin(manifest?: { id?: string; name?: string; versio
     for (const lang of ['ini', 'systemd', 'service', 'timer', 'conf', 'plaintext']) {
       cs.registerOutlineProvider({
         language: lang,
-        parse: (content: string, filename: string) => isSystemdUnitFile(filename) ? parseSystemdOutline(content) : []
+        parse: (content: string, filename: string) => (isSystemdUnitFile(filename) ? parseSystemdOutline(content) : []),
       });
     }
   }
@@ -30,13 +31,19 @@ export function initializePlugin(manifest?: { id?: string; name?: string; versio
     options: [
       { id: 'panel', label: 'Панель служб', isDefault: true, onClick: () => openSystemdMatrixModal() },
       { id: 'verify', label: 'Проверить Unit (analyze)', onClick: () => runSystemdVerify(true) },
-      { id: 'generator', label: 'Создать Unit', onClick: () => openBasicUnitGeneratorModal() }
+      { id: 'generator', label: 'Создать Unit', onClick: () => openBasicUnitGeneratorModal() },
     ],
     onClick: (optionId?: string) => {
-      if (optionId === 'verify') return runSystemdVerify(true);
-      if (optionId === 'generator') return openBasicUnitGeneratorModal();
-      return openSystemdMatrixModal();
-    }
+      if (optionId === 'verify') {
+        void runSystemdVerify(true);
+        return;
+      }
+      if (optionId === 'generator') {
+        openBasicUnitGeneratorModal();
+        return;
+      }
+      void openSystemdMatrixModal();
+    },
   });
 
   // 3. Context Menu with auto-detected associated unit
@@ -45,7 +52,7 @@ export function initializePlugin(manifest?: { id?: string; name?: string; versio
     pluginId: PLUGIN_ID,
     label: '⚙️ Управление службами Systemd',
     group: 'tools',
-    onClick: () => openSystemdMatrixModal()
+    onClick: () => openSystemdMatrixModal(),
   });
 
   cs.registerContextMenu?.({
@@ -53,33 +60,37 @@ export function initializePlugin(manifest?: { id?: string; name?: string; versio
     pluginId: PLUGIN_ID,
     label: '📜 Логи связанной службы (journalctl)',
     group: 'tools',
-    isVisible: (target: any) => Boolean(detectAssociatedService(target?.path || target?.name)),
-    onClick: (target: any) => {
-      const unit = detectAssociatedService(target?.path || target?.name);
+    isVisible: (target) => {
+      const ref = typeof target === 'string' ? target : target?.path || target?.name;
+      return Boolean(detectAssociatedService(ref));
+    },
+    onClick: (target) => {
+      const ref = typeof target === 'string' ? target : target?.path || target?.name;
+      const unit = detectAssociatedService(ref);
       if (unit) {
         cs.logs?.openStream?.({
           id: `journal-${unit}`,
           title: `journalctl: ${unit}`,
           source: 'journalctl',
-          cmd: `journalctl -u ${unit} -n 50 -f --no-pager`
+          cmd: `journalctl -u ${unit} -n 50 -f --no-pager`,
         });
       }
-    }
+    },
   });
 
   // 4. Automatic Verify on Save & Open
-  cs.onFileSave?.((file: any) => {
+  cs.onFileSave?.((file) => {
     if (isSystemdUnitFile(file?.path || file?.name)) {
       runSystemdVerify(false);
     }
   });
-  cs.onFileOpen?.((file: any) => {
+  cs.onFileOpen?.((file) => {
     if (isSystemdUnitFile(file?.path || file?.name)) {
       setTimeout(() => runSystemdVerify(false), 180);
     }
   });
 
-  console.log('[Systemd Studio v1.0.0] Loaded.');
+  console.log('[Systemd Studio v1.0.5] Loaded.');
 }
 
 if (typeof window !== 'undefined') {

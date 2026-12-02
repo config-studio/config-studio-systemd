@@ -24,58 +24,33 @@ var ConfigStudioCustomPlugin = (() => {
     initializePlugin: () => initializePlugin
   });
 
-  // src/exec.ts
-  async function listExecTargets(pluginId) {
-    const targets = [{ mode: "local", label: "\u041B\u043E\u043A\u0430\u043B\u044C\u043D\u0430\u044F \u043C\u0430\u0448\u0438\u043D\u0430 (Local)" }];
-    const cs = (typeof window !== "undefined" ? window.ConfigStudio : void 0) || globalThis.ConfigStudio;
-    if (!cs) return targets;
-    try {
-      const fleet = cs.services?.getOptional ? await cs.services.getOptional("fleet-manager", pluginId) : null;
-      if (fleet && typeof fleet.getServers === "function") {
-        for (const srv of fleet.getServers() || []) {
-          if (srv.id === "localhost") continue;
-          if (srv.connection?.agent?.enabled && srv.connection.agent.url) {
-            targets.push({ mode: "agent", hostId: srv.id, agentUrl: srv.connection.agent.url, label: `\u26A1 Agent: ${srv.name || srv.id}` });
-          } else if (srv.connection?.ssh?.enabled) {
-            targets.push({ mode: "ssh", hostId: srv.id, label: `\u{1F511} SSH: ${srv.name || srv.id}` });
-          }
-        }
-      }
-    } catch (_) {
+  // node_modules/@config-studio/plugin-sdk/dist/index.mjs
+  function getCS() {
+    if (typeof window !== "undefined" && window.ConfigStudio) {
+      return window.ConfigStudio;
     }
-    try {
-      for (const h of cs.ssh?.list ? cs.ssh.list() : []) {
-        if (!targets.some((t) => t.hostId === h.id)) {
-          targets.push({ mode: "ssh", hostId: h.id, label: `\u{1F511} SSH: ${h.name || h.host}` });
-        }
-      }
-    } catch (_) {
-    }
-    return targets;
+    return globalThis.ConfigStudio;
   }
-  async function executeOnTarget(pluginId, target, shellCmd) {
-    const cs = (typeof window !== "undefined" ? window.ConfigStudio : void 0) || globalThis.ConfigStudio;
-    if (!cs) return { exitCode: 1, stdout: "", stderr: "ConfigStudio API \u043D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u0435\u043D" };
-    if (target.mode === "local") {
-      const res2 = await cs.exec({ pluginId, command: "sh", args: ["-c", shellCmd] });
-      return { exitCode: res2.exitCode ?? 0, stdout: res2.stdout || "", stderr: res2.stderr || "", error: res2.error };
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function shellQuote(value) {
+    return `'${String(value ?? "").replace(/'/g, `'\\''`)}'`;
+  }
+  function getNodeBuffer() {
+    return globalThis.Buffer;
+  }
+  function encodeUtf8Base64(text) {
+    const buf = getNodeBuffer();
+    if (buf && typeof btoa === "undefined") {
+      return buf.from(text, "utf8").toString("base64");
     }
-    if (target.mode === "agent" && target.agentUrl) {
-      const res2 = await fetch("/api/remote-proxy/api/plugins/exec", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-ConfigStudio-Web": "1", "X-Remote-Target": target.agentUrl },
-        body: JSON.stringify({ pluginId, command: "sh", args: ["-c", shellCmd], confirmed: true })
-      });
-      const data2 = await res2.json();
-      return { exitCode: data2.exitCode ?? (res2.ok ? 0 : 1), stdout: data2.stdout || "", stderr: data2.stderr || data2.error || "", error: data2.error };
+    const bytes = new TextEncoder().encode(text);
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 1) {
+      binary += String.fromCharCode(bytes[i]);
     }
-    const res = await fetch("/api/ssh/exec", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-ConfigStudio-Web": "1" },
-      body: JSON.stringify({ hostId: target.hostId, cmd: shellCmd, timeoutSec: 30 })
-    });
-    const data = await res.json();
-    return { exitCode: data.exitCode ?? (res.ok ? 0 : 1), stdout: data.stdout || "", stderr: data.stderr || data.error || "", error: data.error };
+    return btoa(binary);
   }
 
   // src/unitParser.ts
@@ -241,39 +216,26 @@ WantedBy=multi-user.target
   var PLUGIN_ID = "systemd";
   var cachedTarget = null;
   var useSudo = false;
-  function escapeHtml(text) {
-    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  }
-  function shellQuote(val) {
-    return `'${val.replace(/'/g, "'\\''")}'`;
-  }
-  function encodeUtf8Base64(text) {
-    if (typeof btoa !== "function" || typeof TextEncoder === "undefined") return "";
-    const bytes = new TextEncoder().encode(text);
-    let bin = "";
-    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    return btoa(bin);
-  }
   async function runSystemdVerify(showToast = false) {
-    const cs = (typeof window !== "undefined" ? window.ConfigStudio : void 0) || globalThis.ConfigStudio;
+    const cs = getCS();
     const editor = cs?.getEditor?.();
     const monaco = cs?.getMonaco?.();
     const model = editor?.getModel?.();
     const file = cs?.getActiveFile?.();
     const filename = file?.path || file?.name || "";
-    if (!editor || !monaco || !model || !isSystemdUnitFile(filename)) return [];
+    if (!cs || !editor || !monaco || !model || !isSystemdUnitFile(filename)) return [];
     const content = model.getValue();
     const offlineWarnings = lintUnitOffline(content, filename);
     let remoteWarnings = [];
     try {
-      const targets = await listExecTargets(PLUGIN_ID);
+      const targets = await cs.targets.list(PLUGIN_ID);
       const target = cachedTarget || targets[0];
       const b64 = encodeUtf8Base64(content);
       const rawBase = filename.split(/[\\/]/).pop() || "unit.service";
       const safeBase = rawBase.replace(/[^a-zA-Z0-9_.@-]/g, "_");
       if (b64) {
         const cmd = `TMP=$(mktemp -d) && printf '%s' ${shellQuote(b64)} | base64 -d > "$TMP/${safeBase}" && systemd-analyze verify "$TMP/${safeBase}" 2>&1; RC=$?; rm -rf "$TMP"; exit $RC`;
-        const res = await executeOnTarget(PLUGIN_ID, target, cmd);
+        const res = await cs.targets.exec(PLUGIN_ID, target, cmd);
         if (res.exitCode !== 0 && !/command not found|not found/i.test(res.stdout + res.stderr)) {
           remoteWarnings = parseSystemdAnalyzeOutput(res.stdout + "\n" + res.stderr);
         }
@@ -302,7 +264,8 @@ WantedBy=multi-user.target
     return all;
   }
   function openBasicUnitGeneratorModal() {
-    const cs = (typeof window !== "undefined" ? window.ConfigStudio : void 0) || globalThis.ConfigStudio;
+    const cs = getCS();
+    if (!cs) return;
     let unitType = "service";
     let restartPolicy = "always";
     const controllers = [];
@@ -436,8 +399,9 @@ WantedBy=multi-user.target
     );
   }
   async function openSystemdMatrixModal() {
-    const cs = (typeof window !== "undefined" ? window.ConfigStudio : void 0) || globalThis.ConfigStudio;
-    const targets = await listExecTargets(PLUGIN_ID);
+    const cs = getCS();
+    if (!cs) return;
+    const targets = await cs.targets.list(PLUGIN_ID);
     if (!cachedTarget) cachedTarget = targets[0];
     const activeFile = cs?.getActiveFile?.();
     const associatedUnit = detectAssociatedService(activeFile?.path || activeFile?.name);
@@ -680,7 +644,7 @@ WantedBy=multi-user.target
       loading = true;
       errorMsg = "";
       paintTable();
-      const res = await executeOnTarget(
+      const res = await cs.targets.exec(
         PLUGIN_ID,
         cachedTarget,
         `systemctl list-units --type=service,timer --all --no-pager --plain --no-legend && echo "===UNIT_FILES===" && systemctl list-unit-files --type=service,timer --no-pager --no-legend`
@@ -698,7 +662,7 @@ WantedBy=multi-user.target
     };
     const runUnitAction = async (unitName, action) => {
       const cmd = action === "daemon-reload" ? prefixCmd("systemctl daemon-reload") : prefixCmd(`systemctl ${action} ${shellQuote(unitName)}`);
-      const res = await executeOnTarget(PLUGIN_ID, cachedTarget, cmd);
+      const res = await cs.targets.exec(PLUGIN_ID, cachedTarget, cmd);
       if (res.exitCode === 0) {
         cs.showNotification?.(`${action} \u0434\u043B\u044F ${unitName || "systemd"} \u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D`, "success");
       } else {
@@ -726,7 +690,7 @@ WantedBy=multi-user.target
   // src/index.ts
   var PLUGIN_ID2 = "systemd";
   function initializePlugin(manifest) {
-    const cs = (typeof window !== "undefined" ? window.ConfigStudio : void 0) || globalThis.ConfigStudio;
+    const cs = getCS();
     if (!cs) {
       console.warn("[Systemd Studio] ConfigStudio API not found.");
       return;
@@ -751,9 +715,15 @@ WantedBy=multi-user.target
         { id: "generator", label: "\u0421\u043E\u0437\u0434\u0430\u0442\u044C Unit", onClick: () => openBasicUnitGeneratorModal() }
       ],
       onClick: (optionId) => {
-        if (optionId === "verify") return runSystemdVerify(true);
-        if (optionId === "generator") return openBasicUnitGeneratorModal();
-        return openSystemdMatrixModal();
+        if (optionId === "verify") {
+          void runSystemdVerify(true);
+          return;
+        }
+        if (optionId === "generator") {
+          openBasicUnitGeneratorModal();
+          return;
+        }
+        void openSystemdMatrixModal();
       }
     });
     cs.registerContextMenu?.({
@@ -768,9 +738,13 @@ WantedBy=multi-user.target
       pluginId: PLUGIN_ID2,
       label: "\u{1F4DC} \u041B\u043E\u0433\u0438 \u0441\u0432\u044F\u0437\u0430\u043D\u043D\u043E\u0439 \u0441\u043B\u0443\u0436\u0431\u044B (journalctl)",
       group: "tools",
-      isVisible: (target) => Boolean(detectAssociatedService(target?.path || target?.name)),
+      isVisible: (target) => {
+        const ref = typeof target === "string" ? target : target?.path || target?.name;
+        return Boolean(detectAssociatedService(ref));
+      },
       onClick: (target) => {
-        const unit = detectAssociatedService(target?.path || target?.name);
+        const ref = typeof target === "string" ? target : target?.path || target?.name;
+        const unit = detectAssociatedService(ref);
         if (unit) {
           cs.logs?.openStream?.({
             id: `journal-${unit}`,
@@ -791,7 +765,7 @@ WantedBy=multi-user.target
         setTimeout(() => runSystemdVerify(false), 180);
       }
     });
-    console.log("[Systemd Studio v1.0.0] Loaded.");
+    console.log("[Systemd Studio v1.0.5] Loaded.");
   }
   if (typeof window !== "undefined") {
     initializePlugin();
